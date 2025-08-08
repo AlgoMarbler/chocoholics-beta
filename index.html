@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Chocoholics</title>
+
+<style>
+  :root{
+    --brown: #806d5b;
+    --taupe: #a18e7d;
+    --ivory: #fef9ed;
+    --ivory-2: #fffbef;
+    --muted: #6b6b6b;
+    --max-width: 1200px;
+  }
+
+  /* Reset */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;scroll-behavior:auto}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    background: linear-gradient(180deg,var(--ivory),var(--ivory-2));
+    color:#111;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* Header (floating, pointer-events:none to allow hero interaction through it) */
+  header.site-header{
+    position:fixed; top:18px; left:0; right:0; z-index:120; pointer-events:none;
+    display:flex; justify-content:center;
+  }
+  .nav-inner{
+    pointer-events:auto;
+    width:calc(100% - 36px); max-width:var(--max-width);
+    display:flex; justify-content:space-between; align-items:center;
+    gap:12px; padding:10px 14px;
+    background: linear-gradient(90deg, rgba(128,109,91,0.12), rgba(161,142,125,0.06));
+    border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.08);
+    backdrop-filter: blur(6px);
+  }
+  .brand { display:flex; gap:12px; align-items:center; }
+  .logo {
+    width:100px; height:44px; border-radius:10px; background:var(--brown);
+    color:var(--ivory); font-weight:900; display:flex; align-items:center; justify-content:center;
+    font-size:15px;
+  }
+  .nav-links{ display:flex; gap:12px; align-items:center; }
+  .nav-links a{
+    text-decoration:none; color:var(--brown); font-weight:700; padding:8px 10px; border-radius:8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.72), transparent);
+  }
+
+  /* HERO (full viewport, immersive) */
+  .hero {
+    position:relative; min-height:100vh; height:100vh; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(1000px 500px at 10% 10%, rgba(128,109,91,0.04), transparent 8%),
+      radial-gradient(900px 400px at 90% 80%, rgba(161,142,125,0.03), transparent 7%),
+      linear-gradient(180deg,var(--ivory),var(--ivory-2));
+  }
+
+  /* Background image (faint + blurred) - fills entire screen */
+  .hero::before{
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background-image: url('chocoholicsbanner.png');
+    background-size: cover;
+    background-position: center center;
+    opacity: 0.14;
+    filter: blur(3px) saturate(0.9);
+    transform: scale(1.05);
+    pointer-events: none;
+  }
+
+  /* canvas full cover (particles on top of background) */
+  #particle-canvas { position:absolute; inset:0; z-index:6; display:block; }
+
+  /* parallax layers decorative (above canvas) */
+  .parallax-layer { position:absolute; z-index:8; pointer-events:none; will-change:transform, opacity; transition: transform .12s linear, opacity .12s linear; }
+  .blob-left{ left:-8vw; top:6vh; width:50vw; max-width:720px; opacity:0.95; }
+  .blob-right{ right:-8vw; bottom:6vh; width:38vw; max-width:520px; opacity:0.9; }
+
+  /* hero content - left aligned, no box center */
+  .hero-inner {
+    position:relative; z-index:20; width:calc(100% - 56px); max-width:var(--max-width);
+    display:flex; gap:28px; align-items:center; justify-content:space-between; padding:48px 18px;
+    backdrop-filter: blur(2px);
+  }
+  .hero-text{ flex:1; min-width:300px; }
+  .kicker{ color:var(--taupe); font-weight:800; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; font-size:12px; }
+  h1{
+    font-size: clamp(36px, 6vw, 76px);
+    line-height:0.92; color:var(--brown); margin-bottom:10px; font-weight:900;
+    will-change: transform, opacity;
+    text-wrap: balance;
+  }
+  .sub{ color:#333; font-size:clamp(14px,1.6vw,18px); max-width:60ch; margin-bottom:14px; }
+  .cta-row{ display:flex; gap:12px; margin-top:6px; }
+  .btn{ border:0; padding:12px 16px; border-radius:999px; font-weight:800; cursor:pointer; }
+  .btn.primary{ background: linear-gradient(180deg,var(--brown), #6f5a4b); color:var(--ivory); box-shadow:0 10px 30px rgba(128,109,91,0.12); }
+  .btn.ghost{ background:transparent; color:var(--brown); border:2px solid rgba(128,109,91,0.08); }
+
+  /* subtle glass panel around small hero visual to feel polished */
+  .hero-visual{
+    width:260px; min-width:180px; height:260px; border-radius:16px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0.45));
+    display:flex; align-items:center; justify-content:center; border:1px solid rgba(128,109,91,0.06);
+    box-shadow: 0 18px 50px rgba(128,109,91,0.06);
+  }
+
+  /* Content */
+  main { background: linear-gradient(180deg,var(--ivory-2), #fff); }
+  section.content { padding:80px 18px; max-width:var(--max-width); margin:0 auto; }
+  .grid { display:grid; grid-template-columns: repeat(3,1fr); gap:18px; }
+  .card { padding:18px; border-radius:12px; background:linear-gradient(180deg, rgba(128,109,91,0.03), rgba(255,255,255,0.85)); border:1px solid rgba(128,109,91,0.06); display:flex; flex-direction:column; gap:12px; min-height:220px; }
+
+  /* product image */
+  .product-thumb {
+    height:130px; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(180deg, rgba(161,142,125,0.06), rgba(128,109,91,0.02));
+    border:1px dashed rgba(128,109,91,0.06);
+  }
+  .product-thumb img { max-width:100%; max-height:100%; display:block; object-fit:cover; }
+
+  .meta { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; }
+  .price { font-weight:800; color:var(--brown); font-size:16px; }
+  .tag { font-size:12px; padding:6px 8px; border-radius:999px; background: rgba(128,109,91,0.06); color:var(--brown); }
+
+  footer{ padding:36px 18px; text-align:center; color:var(--muted); font-size:14px; }
+
+  /* lines (SVG) container styling */
+  .line-wrap { margin:48px 0; display:flex; align-items:center; justify-content:center; }
+  .line-svg { width:90%; max-width:1100px; height:130px; overflow:visible; }
+
+  /* ensure path visible */
+  .line-svg path { stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; fill:none; stroke:var(--brown); opacity:0.95; }
+
+  /* fade-up helper: remove-on-leave so it can replay */
+  .fade-up { opacity:0; transform: translateY(18px); transition: transform .7s cubic-bezier(.2,.9,.3,1), opacity .6s ease; will-change:transform,opacity; }
+  .fade-up.show { opacity:1; transform:none; }
+
+  /* modal */
+  .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,0.45); z-index:140; }
+  .modal.show { display:flex; }
+  .modal-card { width:min(720px,94%); background:var(--ivory); border-radius:12px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,0.35); }
+  .modal-grid { display:flex; gap:14px; align-items:flex-start; }
+  .modal-grid .left { width:220px; height:180px; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(128,109,91,0.04), rgba(255,255,255,0.8)); border:1px solid rgba(128,109,91,0.06); }
+  .modal-grid img { width:100%; height:100%; object-fit:cover; display:block; }
+  .close-x { float:right; cursor:pointer; font-weight:800; color:var(--muted); }
+
+  /* responsive */
+  @media (max-width:980px){
+    .hero-inner{ flex-direction:column; align-items:flex-start; padding-top:80px; padding-bottom:80px; }
+    .grid { grid-template-columns: 1fr; }
+    .blob-left{ display:none; }
+    .modal-grid { flex-direction:column; }
+    .modal-grid .left { width:100%; height:220px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header" role="banner">
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="logo">
+        <image src="chocoholics.png" height=100%>
+      </div>
+      <div style="line-height:1;">
+        <strong style="font-size:14px;color:var(--brown)">Chocoholics</strong><br>
+        <small style="color:var(--muted);font-size:12px">Est. 1768 (trust)</small>
+      </div>
+    </div>
+
+    <nav class="nav-links" aria-label="Main">
+      <a href="#home" data-target="home">Base camp</a>
+      <a href="#products" data-target="products">Le shop</a>
+      <a href="#about" data-target="about">Synopsis</a>
+      <a href="#contact" data-target="contact">DM us to give us money!!!</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="home" class="hero" aria-label="Hero immersive">
+    <canvas id="particle-canvas" aria-hidden="true"></canvas>
+
+    <!-- decorative parallax blobs (SVG shapes) -->
+    <svg class="parallax-layer blob-left" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#806d5b" stop-opacity="0.12"/><stop offset="1" stop-color="#a18e7d" stop-opacity="0.06"/></linearGradient></defs>
+      <path d="M120 10 C 220 -30 420 30 520 120 C 620 210 560 420 420 520 C 280 620 40 520 10 380 C -20 240 20 120 120 10 Z" fill="url(#g1)"/>
+    </svg>
+
+    <svg class="parallax-layer blob-right" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#fef9ed" stop-opacity="0.95"/><stop offset="1" stop-color="#a18e7d" stop-opacity="0.06"/></linearGradient></defs>
+      <path d="M520 120 C 420 10 240 -10 140 60 C 40 130 10 280 90 380 C 170 480 360 520 490 450 C 620 380 620 250 520 120 Z" fill="url(#g2)"/>
+    </svg>
+
+    <div class="hero-inner">
+      <div class="hero-text">
+        <div class="kicker fade-up" style="transition-delay:.08s">2025 Young Enterprise Scheme</div>
+        <h1 class="fade-up" style="transition-delay:.14s">Choco<span style="color:#4a382e">holics</span> - </h1>
+        <p class="sub fade-up" style="transition-delay:.20s">Chocolate bombs for your taste buds!!!!! Available for a limited time only!!! Buy before stocks deplete!!!!!!!! <br> oh also jules is bad at wordle</p>
+
+        <div class="cta-row fade-up" style="transition-delay:.26s">
+          <button class="btn primary" id="shopNowBtn" data-target="products">Le shop</button>
+          <button class="btn ghost" id="learnMoreBtn" data-target="about">Who are we?</button>
+        </div>
+      </div>
+
+      <div class="hero-visual fade-up" style="transition-delay:.32s">
+        <image src="square.png" width=700px>
+      </div>
+    </div>
+  </section>
+
+  <!-- LINE + section 1 -->
+  <div class="line-wrap">
+    <svg class="line-svg" viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true">
+      <path id="line1" d="M20,110 C200,20 400,20 600,80 C800,140 1000,40 1180,70" stroke="#806d5b"></path>
+    </svg>
+  </div>
+
+  <section id="products" class="content" aria-label="Products">
+    <h2 style="color:var(--brown);margin-bottom:18px">Le Shop</h2>
+
+    <!-- product grid will be injected here -->
+    <div id="productGrid" class="grid"></div>
+  </section>
+
+  <!-- LINE + section 2 -->
+  <div class="line-wrap">
+    <svg class="line-svg" viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true">
+      <path id="line2" d="M20,20 C200,100 400,100 600,40 C800,-20 1000,60 1180,30" stroke="#a18e7d"></path>
+    </svg>
+  </div>
+
+  <section id="about" class="content" aria-label="About">
+    <h2 style="color:var(--brown);margin-bottom:12px">Le Autobiography</h2>
+    <p class="fade-up">We make chocolate u eat chocolate we make profit we rich u poor</p>
+  </section>
+
+  <!-- LINE + final -->
+  <div class="line-wrap">
+    <svg class="line-svg" viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true">
+      <path id="line3" d="M20,80 C200,10 400,30 600,70 C800,110 1000,10 1180,90" stroke="#806d5b"></path>
+    </svg>
+  </div>
+
+  <section id="contact" class="content" aria-label="Contact">
+    <h2 style="color:var(--brown);margin-bottom:12px">Contact</h2>
+    <p class="fade-up">
+      Unfortunately, we do not have this information yet. Here's a picture of a cat instead:
+      <br>
+      <image src="sadcat.jpg" height=200px>
+    </p>
+  </section>
+
+  <footer>
+    © <span id="year"></span> Chocoholics web beta version (beta = jules)
+  </footer>
+</main>
+
+<!-- product modal -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal-card" role="document" aria-labelledby="modalTitle">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div id="modalTitle" style="font-weight:800; font-size:18px; color:var(--brown)">Product</div>
+      <div class="close-x" id="modalClose" title="Close">✕</div>
+    </div>
+
+    <div class="modal-grid" style="margin-top:12px;">
+      <div class="left" id="modalImage"><!-- image injected --></div>
+      <div style="flex:1">
+        <div id="modalDesc" class="small" style="color:#333">Product description and notes</div>
+        <div style="margin-top:12px;"><strong>Price: <span id="modalPrice"></span></strong></div>
+        <div style="margin-top:12px; display:flex; gap:10px;">
+          <button class="btn primary" id="buyBtn">Add to cart</button>
+          <button class="btn ghost" id="closeBtn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================
+   Product data (from your list)
+   ========================= */
+const products = [
+  {
+    id: 1,
+    name: "Classic Cocoa",
+    price: 777.69,
+    image: "classic.png",
+    desc: "Exterior rich milk chocolate shell, interior milk powder and chocolate powder, topped off with chocolate, coconut cookies and marshmallows"
+  },
+  {
+    id: 2,
+    name: "Mocha Bliss",
+    price: 1048.576,
+    image: "mocha.png",
+    desc: "Exterior rich milk chocolate shell, interior milk powder, chocolate powder and authentic coffee powder, topped off with white chocolate drizzle and coffee beans"
+  },
+  {
+    id: 3,
+    name: "Matcha Dream",
+    price: 0.12,
+    image: "matcha.png",
+    desc: "Exterior matcha shell, interior made with authentic Japanese matcha, milk powder and matcha powder topped off with white chocolate drizzle and matcha powder"
+  },
+  {
+    id: 4,
+    name: "Double Cocoa",
+    price: 1555.37,
+    image: "choco2.png",
+    desc: "DOUBLE THE CHOCO DOUBLE THE FUN!!! (also save $0.01 what a steal)"
+  },
+  
+];
+
+/* helper to format price or show TBD */
+function formatPrice(p){
+  if(p === null || p === undefined) return 'TBD';
+  // numeric: round to 2 decimals sensibly and show with dollar sign
+  const num = Number(p);
+  if(Number.isNaN(num)) return 'TBD';
+  return '$' + num.toFixed(2);
+}
+
+/* render product grid */
+const grid = document.getElementById('productGrid');
+products.forEach(p => {
+  const card = document.createElement('article');
+  card.className = 'card fade-up';
+  card.setAttribute('data-id', p.id);
+
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'product-thumb';
+  const img = document.createElement('img');
+  img.src = p.image;
+  img.alt = p.name;
+  img.loading = 'lazy';
+  img.onerror = function(){ this.style.opacity = 0.5; this.style.filter = 'grayscale(0.6)'; this.alt = 'image missing'; };
+  imgWrap.appendChild(img);
+
+  const title = document.createElement('div');
+  title.style.fontWeight = 800;
+  title.textContent = p.name;
+
+  const short = document.createElement('div');
+  short.className = 'small';
+  short.style.color = '#444';
+  short.style.marginTop = '6px';
+  // show a trimmed summary (first 120 chars)
+  short.textContent = p.desc.length > 120 ? p.desc.slice(0,120) + '…' : p.desc;
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const price = document.createElement('div');
+  price.className = 'price';
+  price.textContent = formatPrice(p.price);
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.style.display = 'flex';
+  actions.style.gap = '8px';
+  const viewBtn = document.createElement('button');
+  viewBtn.className = 'btn';
+  viewBtn.textContent = 'View';
+  viewBtn.dataset.action = 'view';
+  viewBtn.dataset.id = p.id;
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn ghost';
+  addBtn.textContent = 'Add';
+  addBtn.dataset.action = 'add';
+  addBtn.dataset.id = p.id;
+  actions.appendChild(viewBtn);
+  actions.appendChild(addBtn);
+
+  meta.appendChild(price);
+  meta.appendChild(actions);
+
+  card.appendChild(imgWrap);
+  card.appendChild(title);
+  card.appendChild(short);
+  card.appendChild(meta);
+
+  grid.appendChild(card);
+});
+
+/* modal handling */
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalDesc = document.getElementById('modalDesc');
+const modalPrice = document.getElementById('modalPrice');
+const modalImage = document.getElementById('modalImage');
+const modalClose = document.getElementById('modalClose');
+const closeBtn = document.getElementById('closeBtn');
+const buyBtn = document.getElementById('buyBtn');
+
+function openModal(p){
+  modalTitle.textContent = p.name;
+  modalDesc.textContent = p.desc;
+  modalPrice.textContent = formatPrice(p.price);
+  modalImage.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = p.image;
+  img.alt = p.name;
+  img.onerror = function(){ this.style.opacity = 0.6; };
+  modalImage.appendChild(img);
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden','false');
+  // focus management
+  buyBtn.focus();
+}
+
+function closeModal(){
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden','true');
+}
+
+grid.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const action = btn.dataset.action;
+  const id = Number(btn.dataset.id);
+  const p = products.find(x => x.id === id);
+  if(!p) return;
+  if(action === 'view') openModal(p);
+  if(action === 'add') {
+    alert('Added "' + p.name + '" to cart (demo).');
+  }
+});
+
+modalClose.addEventListener('click', closeModal);
+closeBtn.addEventListener('click', closeModal);
+buyBtn.addEventListener('click', () => {
+  alert('ye cant order yet bro gimme some time to code will ya');
+  closeModal();
+});
+window.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeModal(); });
+modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+
+/* =========================
+   Particle system (canvas)
+   (unchanged from your file)
+   ========================= */
+(function(){
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let w = 0, h = 0;
+  let particles = [];
+  const mouse = { x: null, y: null, active: false, radius: 120 };
+
+  function resize(){
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    w = window.innerWidth; h = window.innerHeight;
+    initParticles();
+  }
+
+  function Particle(x,y,vx,vy,r){
+    this.x = x; this.y = y; this.vx = vx; this.vy = vy; this.r = r;
+  }
+  Particle.prototype.step = function(dt){
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    if(this.x < -20) this.x = w + 20;
+    if(this.x > w + 20) this.x = -20;
+    if(this.y < -20) this.y = h + 20;
+    if(this.y > h + 20) this.y = -20;
+
+    if(mouse.active && mouse.x !== null){
+      const dx = this.x - mouse.x, dy = this.y - mouse.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if(dist < mouse.radius){
+        const f = (mouse.radius - dist) / mouse.radius;
+        this.vx += (dx / (dist + 0.1)) * 0.6 * f;
+        this.vy += (dy / (dist + 0.1)) * 0.6 * f;
+      }
+    }
+    this.vx *= 0.995; this.vy *= 0.995;
+  };
+
+  function initParticles(){
+    particles.length = 0;
+    const area = w * h;
+    const count = Math.max(22, Math.min(140, Math.floor(area / 25000)));
+    for(let i=0;i<count;i++){
+      particles.push(new Particle(Math.random()*w, Math.random()*h, (Math.random()-0.5)*0.6, (Math.random()-0.5)*0.6, 1 + Math.random()*2.6));
+    }
+  }
+
+  let last = performance.now();
+  function animate(now){
+    const dt = Math.min(1/30, (now - last) / 16.666);
+    last = now;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // draw particles
+    for(let i=0;i<particles.length;i++){
+      const p = particles[i];
+      p.step(dt);
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(128,109,91,0.12)';
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // connect close particles with subtle lines
+    for(let i=0;i<particles.length;i++){
+      const a = particles[i];
+      for(let j=i+1;j<particles.length;j++){
+        const b = particles[j];
+        const dx=a.x-b.x, dy=a.y-b.y;
+        const d2 = dx*dx+dy*dy;
+        if(d2 < 6500){
+          const alpha = 0.12 * (1 - d2/6500);
+          ctx.beginPath();
+          ctx.strokeStyle = 'rgba(128,109,91,'+alpha+')';
+          ctx.lineWidth = 0.9;
+          ctx.moveTo(a.x,a.y);
+          ctx.lineTo(b.x,b.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // mouse ripple
+    if(mouse.active && mouse.x !== null){
+      const grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, mouse.radius);
+      grad.addColorStop(0, 'rgba(128,109,91,0.06)');
+      grad.addColorStop(1, 'rgba(128,109,91,0)');
+      ctx.beginPath();
+      ctx.fillStyle = grad;
+      ctx.arc(mouse.x, mouse.y, mouse.radius, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    requestAnimationFrame(animate);
+  }
+
+  // input handlers
+  function onPointerMove(e){
+    mouse.active = true;
+    mouse.x = e.clientX || (e.touches && e.touches[0] && e.touches[0].clientX);
+    mouse.y = e.clientY || (e.touches && e.touches[0] && e.touches[0].clientY);
+  }
+  function onPointerLeave(){
+    mouse.active = false; mouse.x = null; mouse.y = null;
+  }
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  window.addEventListener('mousemove', onPointerMove);
+  window.addEventListener('touchmove', onPointerMove, {passive:true});
+  window.addEventListener('mouseleave', onPointerLeave);
+  window.addEventListener('touchend', onPointerLeave);
+
+  resize();
+  requestAnimationFrame(animate);
+
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden){
+      particles = particles.slice(0,8);
+    } else {
+      initParticles();
+    }
+  });
+})();
+
+/* =========================
+   Parallax + fade-up reveals (replayable)
+   ========================= */
+(function(){
+  const layers = document.querySelectorAll('.parallax-layer');
+
+  function onMove(e){
+    const cx = (e.clientX || (e.touches && e.touches[0] && e.touches[0].clientX) || window.innerWidth/2);
+    const cy = (e.clientY || (e.touches && e.touches[0] && e.touches[0].clientY) || window.innerHeight/2);
+    const nx = (cx / window.innerWidth) - 0.5;
+    const ny = (cy / window.innerHeight) - 0.5;
+    layers.forEach((el,i) => {
+      const depth = (i+1)*6;
+      const tx = -nx * depth;
+      const ty = -ny * (depth * 0.6);
+      el.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      el.style.opacity = 0.95 - Math.abs(nx)*0.18 - Math.abs(ny)*0.12;
+    });
+    const heroText = document.querySelector('.hero-text');
+    if(heroText) heroText.style.transform = `translate3d(${nx*8}px, ${ny*6}px, 0)`;
+  }
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('touchmove', onMove, {passive:true});
+
+  // IntersectionObserver with many thresholds to replay fade-up on re-enter
+  const thresholds = Array.from({length:101}, (_, i) => i/100);
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.intersectionRatio > 0.12){
+        e.target.classList.add('show');
+      } else {
+        // remove to allow replay on re-enter
+        e.target.classList.remove('show');
+      }
+    });
+  }, { threshold: thresholds });
+
+  document.querySelectorAll('.fade-up').forEach(el => io.observe(el));
+})();
+
+/* =========================
+   Scroll-driven SVG line drawing (replayable)
+   ========================= */
+(function(){
+  const lineWraps = Array.from(document.querySelectorAll('.line-wrap'));
+  const thresholds = Array.from({length:101}, (_, i) => i/100);
+
+  lineWraps.forEach(wrap => {
+    const path = wrap.querySelector('path');
+    if(!path) return;
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    path.style.transition = 'stroke-dashoffset 0.12s linear, opacity 0.18s linear';
+    path.style.opacity = 0.12;
+    // create observer for this wrap
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const ratio = Math.max(0, Math.min(1, entry.intersectionRatio));
+        const offset = Math.round(len * (1 - ratio));
+        path.style.strokeDashoffset = offset;
+        path.style.opacity = 0.12 + 0.8 * ratio;
+        if(ratio <= 0){
+          path.style.strokeDashoffset = len;
+          path.style.opacity = 0.12;
+        }
+      });
+    }, { threshold: thresholds });
+
+    obs.observe(wrap);
+  });
+})();
+
+/* =========================
+   Smooth scrolling: each frame moves 10% of remaining distance
+   ========================= */
+(function(){
+  let rafId = null;
+  function smoothScrollTo(targetY){
+    cancelAnimationFrame(rafId);
+    function step(){
+      const currentY = window.scrollY || window.pageYOffset;
+      const dist = targetY - currentY;
+      if(Math.abs(dist) < 0.6){
+        window.scrollTo(0, targetY);
+        return;
+      }
+      window.scrollTo(0, currentY + dist * 0.1);
+      rafId = requestAnimationFrame(step);
+    }
+    step();
+  }
+
+  function topOf(id){
+    const el = document.getElementById(id);
+    if(!el) return 0;
+    const header = document.querySelector('.nav-inner');
+    const headerH = header ? header.getBoundingClientRect().height + 28 : 0;
+    return Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - Math.round(headerH * 0.6));
+  }
+
+  document.querySelectorAll('[data-target]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = btn.getAttribute('data-target');
+      const y = topOf(target);
+      smoothScrollTo(y);
+    });
+  });
+
+  const shopNow = document.getElementById('shopNowBtn');
+  const learnBtn = document.getElementById('learnMoreBtn');
+  if(shopNow) shopNow.addEventListener('click', (e) => { e.preventDefault(); smoothScrollTo(topOf('products')); });
+  if(learnBtn) learnBtn.addEventListener('click', (e) => { e.preventDefault(); smoothScrollTo(topOf('about')); });
+})();
+
+/* small: set year */
+document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
